@@ -93,80 +93,39 @@ NUMERICAL_COLUMNS = [
 # ==================================================
 
 class Applicant(BaseModel):
-
     person_age: int = Field(ge=18, le=100)
-
     person_income: float = Field(gt=0)
-
     person_home_ownership: str
-
     person_emp_length: float = Field(ge=0)
-
     loan_intent: str
-
     loan_grade: str
-
     loan_amnt: float = Field(gt=0)
-
     loan_int_rate: float = Field(gt=0)
-
-    loan_percent_income: float = Field(
-        gt=0,
-        le=1
-    )
-
+    loan_percent_income: float = Field(gt=0, le=1)
     cb_person_default_on_file: str
-
     cb_person_cred_hist_length: float = Field(ge=0)
 
 
 class LoanApplication(Applicant):
-
-    applicant_name: str = Field(
-        min_length=2,
-        max_length=100
-    )
-
-    loan_term_months: int = Field(
-        default=12,
-        ge=1,
-        le=360
-    )
+    applicant_name: str = Field(min_length=2, max_length=100)
+    loan_term_months: int = Field(default=12, ge=1, le=360)
 
 
 class StatusUpdate(BaseModel):
-
     status: str
 
 
 class AffordabilityInput(BaseModel):
-
     monthly_income: float = Field(gt=0)
-
     existing_monthly_debt: float = Field(ge=0)
-
     monthly_living_expenses: float = Field(ge=0)
-
     proposed_monthly_installment: float = Field(ge=0)
 
 
-# Loan repayment simulator input
 class LoanSimulationInput(BaseModel):
-
-    loan_amount: float = Field(
-        gt=0,
-        le=1000000000000
-    )
-
-    annual_interest_rate: float = Field(
-        ge=0,
-        le=100
-    )
-
-    loan_term_months: int = Field(
-        ge=1,
-        le=360
-    )
+    loan_amount: float = Field(gt=0, le=1000000000000)
+    annual_interest_rate: float = Field(ge=0, le=100)
+    loan_term_months: int = Field(ge=1, le=360)
 
 
 # ==================================================
@@ -220,9 +179,7 @@ def preprocess_applicant(applicant):
 
 def get_prediction(processed):
 
-    prediction = int(
-        model.predict(processed)[0]
-    )
+    prediction = int(model.predict(processed)[0])
 
     probability = float(
         model.predict_proba(processed)[0][1]
@@ -251,11 +208,29 @@ def startup_event():
 
 
 # ==================================================
-# 9. HOME ROUTE
+# 9. ROOT ROUTE - SERVE FRONTEND WEBSITE
 # ==================================================
 
-@app.get("/")
+@app.get("/", response_class=FileResponse)
 def home():
+
+    index_file = FRONTEND_DIR / "index.html"
+
+    if not index_file.exists():
+        raise HTTPException(
+            status_code=500,
+            detail="Frontend index.html file not found."
+        )
+
+    return FileResponse(index_file)
+
+
+# ==================================================
+# 10. API HEALTH CHECK
+# ==================================================
+
+@app.get("/api/health")
+def api_health():
 
     return {
         "message": "CrediSense API is running!",
@@ -275,19 +250,25 @@ def home():
 
 
 # ==================================================
-# 10. FRONTEND ROUTE
+# 11. FRONTEND ALIAS ROUTE
 # ==================================================
 
 @app.get("/website", response_class=FileResponse)
 def website():
 
-    return FileResponse(
-        FRONTEND_DIR / "index.html"
-    )
+    index_file = FRONTEND_DIR / "index.html"
+
+    if not index_file.exists():
+        raise HTTPException(
+            status_code=500,
+            detail="Frontend index.html file not found."
+        )
+
+    return FileResponse(index_file)
 
 
 # ==================================================
-# 11. CREDIT RISK PREDICTION
+# 12. CREDIT RISK PREDICTION
 # ==================================================
 
 @app.post("/predict")
@@ -297,28 +278,16 @@ def predict(applicant: Applicant):
 
         processed = preprocess_applicant(applicant)
 
-        prediction, probability = get_prediction(
-            processed
-        )
+        prediction, probability = get_prediction(processed)
 
         return {
-
             "prediction": prediction,
-
-            "default_probability": round(
-                probability * 100,
-                2
-            ),
-
-            "risk_category": get_risk_category(
-                prediction
-            ),
-
+            "default_probability": round(probability * 100, 2),
+            "risk_category": get_risk_category(prediction),
             "notice": (
                 "This is an ML prediction only. "
                 "It is not a final lending decision."
             )
-
         }
 
     except Exception:
@@ -330,40 +299,29 @@ def predict(applicant: Applicant):
 
 
 # ==================================================
-# 12. FINANCIAL AFFORDABILITY ANALYSIS
+# 13. FINANCIAL AFFORDABILITY ANALYSIS
 # ==================================================
 
 @app.post("/affordability")
-def calculate_affordability(
-    data: AffordabilityInput
-):
+def calculate_affordability(data: AffordabilityInput):
 
     try:
 
         monthly_income = data.monthly_income
-
         existing_debt = data.existing_monthly_debt
-
         living_expenses = data.monthly_living_expenses
-
-        proposed_installment = (
-            data.proposed_monthly_installment
-        )
+        proposed_installment = data.proposed_monthly_installment
 
         disposable_before_loan = (
-            monthly_income
-            - existing_debt
-            - living_expenses
+            monthly_income - existing_debt - living_expenses
         )
 
         disposable_after_loan = (
-            disposable_before_loan
-            - proposed_installment
+            disposable_before_loan - proposed_installment
         )
 
         total_monthly_debt = (
-            existing_debt
-            + proposed_installment
+            existing_debt + proposed_installment
         )
 
         dti_ratio = (
@@ -378,73 +336,31 @@ def calculate_affordability(
             disposable_after_loan >= monthly_income * 0.20
             and dti_ratio <= 40
         ):
-
             assessment = "Potentially Affordable"
 
         elif disposable_after_loan >= 0:
-
             assessment = "Needs Further Review"
 
         else:
-
             assessment = "Insufficient Monthly Surplus"
 
         return {
-
-            "monthly_income": round(
-                monthly_income,
-                2
-            ),
-
-            "existing_monthly_debt": round(
-                existing_debt,
-                2
-            ),
-
-            "monthly_living_expenses": round(
-                living_expenses,
-                2
-            ),
-
-            "proposed_monthly_installment": round(
-                proposed_installment,
-                2
-            ),
-
-            "disposable_income_before_loan": round(
-                disposable_before_loan,
-                2
-            ),
-
-            "disposable_income_after_loan": round(
-                disposable_after_loan,
-                2
-            ),
-
-            "total_monthly_debt_after_loan": round(
-                total_monthly_debt,
-                2
-            ),
-
-            "debt_to_income_ratio_percent": round(
-                dti_ratio,
-                2
-            ),
-
-            "remaining_income_percent": round(
-                remaining_income_ratio,
-                2
-            ),
-
+            "monthly_income": round(monthly_income, 2),
+            "existing_monthly_debt": round(existing_debt, 2),
+            "monthly_living_expenses": round(living_expenses, 2),
+            "proposed_monthly_installment": round(proposed_installment, 2),
+            "disposable_income_before_loan": round(disposable_before_loan, 2),
+            "disposable_income_after_loan": round(disposable_after_loan, 2),
+            "total_monthly_debt_after_loan": round(total_monthly_debt, 2),
+            "debt_to_income_ratio_percent": round(dti_ratio, 2),
+            "remaining_income_percent": round(remaining_income_ratio, 2),
             "affordability_assessment": assessment,
-
             "notice": (
                 "This is an illustrative financial screening "
-                "calculation, not a credit approval or "
-                "lending decision. Actual affordability "
-                "requires human review and verified information."
+                "calculation, not a credit approval or lending decision. "
+                "Actual affordability requires human review "
+                "and verified information."
             )
-
         }
 
     except Exception:
@@ -456,36 +372,24 @@ def calculate_affordability(
 
 
 # ==================================================
-# 13. LOAN REPAYMENT SIMULATOR
+# 14. LOAN REPAYMENT SIMULATOR
 # ==================================================
 
 @app.post("/loan-simulator", status_code=201)
-def loan_repayment_simulator(
-    data: LoanSimulationInput
-):
+def loan_repayment_simulator(data: LoanSimulationInput):
 
     try:
 
         principal = float(data.loan_amount)
-
-        annual_rate = float(
-            data.annual_interest_rate
-        )
-
+        annual_rate = float(data.annual_interest_rate)
         months = data.loan_term_months
 
-        monthly_rate = (
-            annual_rate / 100 / 12
-        )
-
-        # EMI calculation
+        monthly_rate = annual_rate / 100 / 12
 
         if monthly_rate == 0:
-
             emi = principal / months
 
         else:
-
             factor = (1 + monthly_rate) ** months
 
             emi = (
@@ -495,36 +399,23 @@ def loan_repayment_simulator(
                 / (factor - 1)
             )
 
-        # Generate amortization schedule
-
         balance = principal
-
         schedule = []
-
         total_interest = 0.0
-
         total_paid = 0.0
 
         for month in range(1, months + 1):
 
-            interest_payment = (
-                balance * monthly_rate
-            )
+            interest_payment = balance * monthly_rate
 
-            principal_payment = (
-                emi - interest_payment
-            )
-
-            # Adjust final installment to clear
-            # the remaining balance exactly.
+            principal_payment = emi - interest_payment
 
             if month == months:
 
                 principal_payment = balance
 
                 payment = (
-                    principal_payment
-                    + interest_payment
+                    principal_payment + interest_payment
                 )
 
             else:
@@ -537,36 +428,15 @@ def loan_repayment_simulator(
             )
 
             total_interest += interest_payment
-
             total_paid += payment
 
             schedule.append({
-
                 "month": month,
-
-                "monthly_payment": round(
-                    payment,
-                    2
-                ),
-
-                "principal_payment": round(
-                    principal_payment,
-                    2
-                ),
-
-                "interest_payment": round(
-                    interest_payment,
-                    2
-                ),
-
-                "remaining_balance": round(
-                    balance,
-                    2
-                )
-
+                "monthly_payment": round(payment, 2),
+                "principal_payment": round(principal_payment, 2),
+                "interest_payment": round(interest_payment, 2),
+                "remaining_balance": round(balance, 2)
             })
-
-        # Simulation identifiers and timestamp
 
         simulation_id = (
             "SIM-" + uuid4().hex[:10].upper()
@@ -576,93 +446,39 @@ def loan_repayment_simulator(
             timezone.utc
         ).isoformat()
 
-        # Save simulation in MongoDB
-
         simulation_record = {
-
             "simulation_id": simulation_id,
-
-            "loan_amount": round(
-                principal,
-                2
-            ),
-
+            "loan_amount": round(principal, 2),
             "annual_interest_rate": annual_rate,
-
             "loan_term_months": months,
-
-            "monthly_emi": round(
-                emi,
-                2
-            ),
-
-            "total_interest": round(
-                total_interest,
-                2
-            ),
-
-            "total_repayment": round(
-                total_paid,
-                2
-            ),
-
+            "monthly_emi": round(emi, 2),
+            "total_interest": round(total_interest, 2),
+            "total_repayment": round(total_paid, 2),
             "amortization_schedule": schedule,
-
             "created_at": created_at
-
         }
 
-        loan_simulations.insert_one(
-            simulation_record
-        )
+        loan_simulations.insert_one(simulation_record)
 
         return {
-
             "message": (
                 "Loan repayment simulation completed "
                 "and saved successfully."
             ),
-
             "simulation_id": simulation_id,
-
-            "loan_amount": round(
-                principal,
-                2
-            ),
-
+            "loan_amount": round(principal, 2),
             "annual_interest_rate_percent": annual_rate,
-
             "loan_term_months": months,
-
-            "monthly_interest_rate_percent": round(
-                monthly_rate * 100,
-                6
-            ),
-
-            "monthly_emi": round(
-                emi,
-                2
-            ),
-
-            "total_interest": round(
-                total_interest,
-                2
-            ),
-
-            "total_repayment": round(
-                total_paid,
-                2
-            ),
-
+            "monthly_interest_rate_percent": round(monthly_rate * 100, 6),
+            "monthly_emi": round(emi, 2),
+            "total_interest": round(total_interest, 2),
+            "total_repayment": round(total_paid, 2),
             "amortization_schedule": schedule,
-
             "notice": (
-                "Educational estimate only. "
-                "Actual lender calculations may differ due "
-                "to fees, taxes, payment dates and other terms. "
-                "The entered amount and results use the same currency."
+                "Educational estimate only. Actual lender calculations "
+                "may differ due to fees, taxes, payment dates and other "
+                "terms. The entered amount and results use the same currency."
             )
-
         }
 
     except Exception:
@@ -674,7 +490,7 @@ def loan_repayment_simulator(
 
 
 # ==================================================
-# 14. GET LOAN SIMULATION HISTORY
+# 15. GET LOAN SIMULATION HISTORY
 # ==================================================
 
 @app.get("/loan-simulations")
@@ -685,9 +501,7 @@ def get_loan_simulations():
         records = list(
             loan_simulations.find(
                 {},
-                {
-                    "_id": 0
-                }
+                {"_id": 0}
             ).sort(
                 "created_at",
                 -1
@@ -695,11 +509,8 @@ def get_loan_simulations():
         )
 
         return {
-
             "total_simulations": len(records),
-
             "simulations": records
-
         }
 
     except Exception:
@@ -711,19 +522,15 @@ def get_loan_simulations():
 
 
 # ==================================================
-# 15. GET SIMULATION BY ID
+# 16. GET SIMULATION BY ID
 # ==================================================
 
 @app.get("/loan-simulations/{simulation_id}")
 def get_simulation(simulation_id: str):
 
     record = loan_simulations.find_one(
-        {
-            "simulation_id": simulation_id
-        },
-        {
-            "_id": 0
-        }
+        {"simulation_id": simulation_id},
+        {"_id": 0}
     )
 
     if not record:
@@ -737,7 +544,7 @@ def get_simulation(simulation_id: str):
 
 
 # ==================================================
-# 16. CREATE LOAN APPLICATION
+# 17. CREATE LOAN APPLICATION
 # ==================================================
 
 @app.post("/applications", status_code=201)
@@ -747,9 +554,7 @@ def create_application(application: LoanApplication):
 
         processed = preprocess_applicant(application)
 
-        prediction, probability = get_prediction(
-            processed
-        )
+        prediction, probability = get_prediction(processed)
 
         now = datetime.now(
             timezone.utc
@@ -765,71 +570,38 @@ def create_application(application: LoanApplication):
         }
 
         record = {
-
             "application_id": application_id,
-
             "applicant_name": application.applicant_name,
-
             "applicant_data": applicant_data,
-
             "requested_amount": application.loan_amnt,
-
             "approved_amount": 0,
-
             "loan_term_months": application.loan_term_months,
-
             "interest_rate": application.loan_int_rate,
-
             "prediction": prediction,
-
-            "default_probability": round(
-                probability * 100,
-                2
-            ),
-
-            "risk_category": get_risk_category(
-                prediction
-            ),
-
+            "default_probability": round(probability * 100, 2),
+            "risk_category": get_risk_category(prediction),
             "status": "Pending",
-
             "total_repaid": 0,
-
             "outstanding_balance": 0,
-
             "payment_history": [],
-
             "application_date": now,
-
             "updated_at": now
         }
 
         loan_applications.insert_one(record)
 
         return {
-
             "message": "Loan application saved successfully!",
-
             "application_id": application_id,
-
             "applicant_name": application.applicant_name,
-
             "prediction": prediction,
-
-            "default_probability": round(
-                probability * 100,
-                2
-            ),
-
+            "default_probability": round(probability * 100, 2),
             "risk_category": record["risk_category"],
-
             "status": "Pending",
-
             "notice": (
                 "ML prediction is not a final lending decision. "
                 "Human review is required."
             )
-
         }
 
     except Exception:
@@ -841,7 +613,7 @@ def create_application(application: LoanApplication):
 
 
 # ==================================================
-# 17. GET ALL LOAN APPLICATIONS
+# 18. GET ALL LOAN APPLICATIONS
 # ==================================================
 
 @app.get("/applications")
@@ -860,11 +632,8 @@ def get_applications():
         )
 
         return {
-
             "total_applications": len(records),
-
             "applications": records
-
         }
 
     except Exception:
@@ -876,19 +645,15 @@ def get_applications():
 
 
 # ==================================================
-# 18. GET APPLICATION BY ID
+# 19. GET APPLICATION BY ID
 # ==================================================
 
 @app.get("/applications/{application_id}")
 def get_application(application_id: str):
 
     record = loan_applications.find_one(
-        {
-            "application_id": application_id
-        },
-        {
-            "_id": 0
-        }
+        {"application_id": application_id},
+        {"_id": 0}
     )
 
     if not record:
@@ -902,7 +667,7 @@ def get_application(application_id: str):
 
 
 # ==================================================
-# 19. UPDATE APPLICATION STATUS
+# 20. UPDATE APPLICATION STATUS
 # ==================================================
 
 @app.patch("/applications/{application_id}/status")
@@ -924,9 +689,7 @@ def update_application_status(
         )
 
     existing = loan_applications.find_one(
-        {
-            "application_id": application_id
-        }
+        {"application_id": application_id}
     )
 
     if not existing:
@@ -954,37 +717,26 @@ def update_application_status(
     ).isoformat()
 
     loan_applications.update_one(
-
-        {
-            "application_id": application_id
-        },
-
+        {"application_id": application_id},
         {
             "$set": {
                 "status": new_status,
                 "updated_at": now
             }
         }
-
     )
 
     return {
-
         "message": "Application status updated successfully.",
-
         "application_id": application_id,
-
         "previous_status": existing.get("status"),
-
         "new_status": new_status,
-
         "updated_at": now
-
     }
 
 
 # ==================================================
-# 20. LOAN PORTFOLIO STATISTICS
+# 21. LOAN PORTFOLIO STATISTICS
 # ==================================================
 
 @app.get("/portfolio/stats")
@@ -1013,58 +765,34 @@ def portfolio_stats():
         }
 
         total_requested = 0
-
         total_approved = 0
-
         total_outstanding = 0
 
         for record in records:
 
-            status = record.get(
-                "status",
-                "Pending"
-            )
+            status = record.get("status", "Pending")
 
             if status in status_counts:
-
                 status_counts[status] += 1
 
             total_requested += record.get(
-                "requested_amount",
-                0
+                "requested_amount", 0
             )
 
             total_approved += record.get(
-                "approved_amount",
-                0
+                "approved_amount", 0
             )
 
             total_outstanding += record.get(
-                "outstanding_balance",
-                0
+                "outstanding_balance", 0
             )
 
         return {
-
             "total_applications": total,
-
             "status_counts": status_counts,
-
-            "total_requested_amount": round(
-                total_requested,
-                2
-            ),
-
-            "total_approved_amount": round(
-                total_approved,
-                2
-            ),
-
-            "total_outstanding_balance": round(
-                total_outstanding,
-                2
-            )
-
+            "total_requested_amount": round(total_requested, 2),
+            "total_approved_amount": round(total_approved, 2),
+            "total_outstanding_balance": round(total_outstanding, 2)
         }
 
     except Exception:
@@ -1076,7 +804,7 @@ def portfolio_stats():
 
 
 # ==================================================
-# 21. SHAP EXPLAINABLE AI
+# 22. SHAP EXPLAINABLE AI
 # ==================================================
 
 @app.post("/explain")
@@ -1084,48 +812,30 @@ def explain(applicant: Applicant):
 
     try:
 
-        processed = preprocess_applicant(
-            applicant
-        )
+        processed = preprocess_applicant(applicant)
 
-        shap_values = explainer.shap_values(
-            processed
-        )
+        shap_values = explainer.shap_values(processed)
 
         if isinstance(shap_values, list):
 
-            values = np.asarray(
-                shap_values[1]
-            )[0]
+            values = np.asarray(shap_values[1])[0]
 
         else:
 
-            values = np.asarray(
-                shap_values
-            )
+            values = np.asarray(shap_values)
 
             if values.ndim == 3:
-
                 values = values[0, :, 1]
 
             else:
-
                 values = values.reshape(-1)
 
         contributions = [
-
             {
                 "feature": str(feature_names[i]),
-
-                "impact": round(
-                    float(values[i]),
-                    6
-                )
-
+                "impact": round(float(values[i]), 6)
             }
-
             for i in range(len(feature_names))
-
         ]
 
         contributions.sort(
@@ -1134,9 +844,7 @@ def explain(applicant: Applicant):
         )
 
         return {
-
             "explanation": contributions[:10],
-
             "message": (
                 "Features are ranked by absolute SHAP contribution. "
                 "Positive values push model output upward; "
@@ -1144,7 +852,6 @@ def explain(applicant: Applicant):
                 "These are model-output contributions, "
                 "not percentage-point probability changes."
             )
-
         }
 
     except Exception:
