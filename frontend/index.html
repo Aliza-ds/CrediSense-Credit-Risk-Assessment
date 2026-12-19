@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eef5ff">
+<title>CrediSense | Intelligent Credit Risk Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+--navy:#14294b;--navy2:#203d68;--blue:#3978ee;--blue2:#eaf1ff;
+--teal:#16a995;--green:#16865e;--red:#d64b5c;--orange:#d88a25;
+--bg:#f3f7fd;--white:#fff;--text:#263750;--muted:#8290a5;
+--border:#e5ebf4;--shadow:0 8px 28px rgba(30,60,105,.07)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#fff;border-right:1px solid var(--border);padding:25px 16px;position:fixed;top:0;bottom:0;left:0;display:flex;flex-direction:column;z-index:20;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 25px}
+.brand-logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#3978ee,#16b7a4);display:grid;place-items:center;color:white;font-size:21px;font-weight:800}
+.brand h2{font-size:19px;color:var(--navy);margin:0;font-family:Manrope}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px;letter-spacing:1px}
+.nav-label{font-size:10px;font-weight:800;color:#a0aabb;letter-spacing:1.3px;padding:13px 12px 9px}
+.nav-btn{width:100%;border:0;background:transparent;color:#718097;text-align:left;padding:11px 12px;border-radius:10px;margin:3px 0;font-weight:600;font-size:12px;display:flex;gap:12px;align-items:center}
+.nav-btn:hover,.nav-btn.active{background:#edf3ff;color:var(--blue)}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.sidebar-bottom{margin-top:auto;border-top:1px solid var(--border);padding:18px 9px 0}
+.api-indicator{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#d7a13c}
+.dot.online{background:#16a36f}
+.main{margin-left:245px;width:calc(100% - 245px);min-width:0}
+.topbar{height:72px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.topbar h3{font-size:16px;color:var(--navy);margin:0}
+.top-right{display:flex;align-items:center;gap:13px;font-size:12px;color:var(--muted)}
+.avatar{width:35px;height:35px;border-radius:50%;background:#e8efff;color:var(--blue);display:grid;place-items:center;font-weight:800}
+.content{padding:30px 34px 50px;max-width:1500px;margin:auto}
+.page{display:none}.page.active{display:block}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:23px;flex-wrap:wrap}
+.page-heading h1{font:800 25px Manrope;color:var(--navy);margin:0 0 7px}
+.page-heading p{font-size:13px;color:var(--muted);margin:0;line-height:1.6}
+.eyebrow{color:var(--blue);font-size:10px;font-weight:800;letter-spacing:1.5px;margin-bottom:8px}
+.card{background:#fff;border:1px solid var(--border);border-radius:15px;padding:21px;box-shadow:var(--shadow);margin-bottom:19px}
+.card h3{font:700 15px Manrope;color:var(--navy);margin:0 0 7px}
+.card-sub{font-size:12px;color:var(--muted);margin:0 0 18px;line-height:1.6}
+.hero{background:linear-gradient(115deg,#e9f1ff,#f4fbff 62%,#e8faf6);border:1px solid #dce9fb;border-radius:18px;padding:29px;display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}
+.hero h1{font:800 27px Manrope;color:var(--navy);margin:0 0 10px}
+.hero p{color:#687d9b;font-size:13px;line-height:1.7;max-width:600px;margin:0}
+.hero-mark{font-size:65px;opacity:.8}
+.btn{border:0;border-radius:9px;padding:11px 17px;font-size:12px;font-weight:700;background:var(--blue);color:#fff;transition:.2s}
+.btn:hover{filter:brightness(.94);transform:translateY(-1px)}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.btn.secondary{background:#edf3ff;color:var(--blue)}
+.btn.teal{background:var(--teal)}
+.btn.outline{background:#fff;border:1px solid var(--border);color:var(--navy)}
+.btn.small{padding:8px 11px;font-size:11px}
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.stat-top{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.stat-icon{width:36px;height:36px;border-radius:10px;background:#edf3ff;color:var(--blue);display:grid;place-items:center;font-size:17px}
+.stat-card h2{font:800 25px Manrope;color:var(--navy);margin:15px 0 5px;overflow-wrap:anywhere}
+.stat-card p{font-size:11px;color:var(--muted);margin:0}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.workflow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.workflow-item{border:1px solid var(--border);border-radius:12px;padding:16px;background:#fff}
+.workflow-item b{display:block;font-size:12px;color:var(--navy);margin:9px 0 5px}
+.workflow-item p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.step-num{width:29px;height:29px;border-radius:9px;background:#edf3ff;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:12px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.field label{display:block;font-size:11px;font-weight:700;color:#53647c;margin-bottom:7px}
+.field input,.field select{width:100%;border:1px solid #dfe6f0;border-radius:9px;padding:11px 12px;outline:none;background:#fff;color:var(--text);font-size:12px}
+.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3978ee17}
+.field.full{grid-column:1/-1}
+.form-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.notice{padding:12px 14px;background:#f0f6ff;border:1px solid #dce9ff;border-radius:10px;color:#526c92;font-size:11px;line-height:1.6;margin:15px 0}
+.result-box{display:none;margin-top:20px}
+.result-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.result-tile{background:#f5f8fd;border:1px solid var(--border);padding:15px;border-radius:11px;min-width:0}
+.result-tile span{display:block;font-size:10px;color:var(--muted);margin-bottom:8px}
+.result-tile strong{font:800 19px Manrope;color:var(--navy);overflow-wrap:anywhere}
+.result-text{font-size:12px;line-height:1.7;color:#62738b}
+.pill{display:inline-block;padding:6px 10px;border-radius:30px;font-size:10px;font-weight:800;background:#e9f7f1;color:#16865e}
+.pill.warn{background:#fff4df;color:#b67a1b}
+.pill.danger{background:#ffebee;color:#c34455}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:580px}
+th{text-align:left;font-size:10px;color:#8391a5;padding:12px 10px;background:#f7f9fc;white-space:nowrap}
+td{padding:12px 10px;border-bottom:1px solid #edf0f5;font-size:11px;color:#4c5e76;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.empty{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+.feature-list{display:grid;gap:10px}
+.feature-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#f7f9fd;border-radius:9px}
+.feature-row span{font-size:11px;color:#596b83}
+.feature-row strong{font-size:11px;color:var(--navy);text-align:right}
+.bar-track{height:7px;background:#e9eef6;border-radius:20px;overflow:hidden;margin-top:7px}
+.bar-fill{height:100%;background:linear-gradient(90deg,#3978ee,#16b7a4);border-radius:20px}
+.metric-row{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);font-size:12px}
+.metric-row:last-child{border:0}
+.metric-row span{color:var(--muted)}.metric-row b{color:var(--navy)}
+.loading{opacity:.65;pointer-events:none}
+.footer{text-align:center;color:#9aa6b7;font-size:10px;padding:25px}
+.toast{position:fixed;right:22px;bottom:22px;background:#18375e;color:white;padding:13px 18px;border-radius:10px;font-size:12px;box-shadow:var(--shadow);z-index:100;display:none;max-width:340px}
+.mobile-menu{display:none}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);font-size:12px}
+.status-row:last-child{border:0}
+.status-count{font-weight:800;color:var(--navy)}
+@media(max-width:1050px){.stats-grid{grid-template-columns:repeat(2,1fr)}.workflow{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+.sidebar{transform:translateX(-100%);transition:.25s}
+.sidebar.open{transform:translateX(0)}
+.main{margin-left:0;width:100%}
+.mobile-menu{display:inline-block;border:0;background:#edf3ff;color:var(--blue);padding:8px 11px;border-radius:8px}
+.topbar{padding:0 16px}.content{padding:20px 15px}
+.grid-2,.grid-3{grid-template-columns:1fr}
+.hero{padding:21px}.hero-mark{display:none}
+.page-heading h1{font-size:21px}
+.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}
+.result-grid{grid-template-columns:1fr}
+.workflow{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){.stats-grid{grid-template-columns:1fr 1fr}.stat-card{padding:13px}.stat-card h2{font-size:20px}.workflow{grid-template-columns:1fr}}
+@media print{.sidebar,.topbar,.form-actions,.footer{display:none!important}.main{margin:0;width:100%}.content{padding:0}.page{display:none!important}#page-simulator{display:block!important}.card{box-shadow:none}}
+</style>
+</head>
+
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-logo">C</div>
+    <div><h2>CrediSense</h2><small>INTELLIGENT RISK ANALYTICS</small></div>
+  </div>
+
+  <div class="nav-label">WORKSPACE</div>
+  <button class="nav-btn active" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+  <button class="nav-btn" data-page="assessment"><span class="nav-icon">⌕</span>Credit Assessment</button>
+  <button class="nav-btn" data-page="explain"><span class="nav-icon">✧</span>Explainable AI</button>
+  <button class="nav-btn" data-page="simulator"><span class="nav-icon">▤</span>Loan Simulator</button>
+  <button class="nav-btn" data-page="history"><span class="nav-icon">◷</span>Simulation History</button>
+  <button class="nav-btn" data-page="portfolio"><span class="nav-icon">▦</span>Portfolio Management</button>
+  <button class="nav-btn" data-page="affordability"><span class="nav-icon">◈</span>Affordability Analysis</button>
+
+  <div class="nav-label">INTELLIGENCE</div>
+  <button class="nav-btn" data-page="insights"><span class="nav-icon">▥</span>Model Insights</button>
+  <button class="nav-btn" data-page="about"><span class="nav-icon">ⓘ</span>About Project</button>
+
+  <div class="sidebar-bottom">
+    <div class="api-indicator"><span class="dot" id="apiDot"></span><span id="apiStatus">Checking API...</span></div>
+    <div style="font-size:10px;color:#a0aabb;margin-top:8px">CrediSense • Academic Demo</div>
+  </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="mobile-menu" id="mobileMenu">☰</button>
+    <h3 id="topTitle">Dashboard Overview</h3>
+  </div>
+  <div class="top-right"><span>Credit Intelligence Platform</span><div class="avatar">CS</div></div>
+</header>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<section class="page active" id="page-dashboard">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">INTELLIGENT CREDIT ANALYTICS PLATFORM</div>
+      <h1>Smarter Credit Risk Assessment.</h1>
+      <p>Explore machine-learning-based credit risk predictions, transparent AI explanations, portfolio analytics and educational loan repayment simulations — all in one platform.</p>
+      <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" data-go="assessment">Start Assessment →</button>
+        <button class="btn secondary" data-go="simulator">Explore Loan Simulator</button>
+      </div>
+    </div>
+    <div class="hero-mark">◈</div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon">◎</span><span class="pill">ML Model</span></div><h2>93.37%</h2><p>Gradient Boosting Accuracy</p></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon">✧</span><span class="pill">Explainable AI</span></div><h2>SHAP</h2><p>Feature contribution analysis</p></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon">▤</span><span class="pill">Finance</span></div><h2>EMI</h2><p>Loan repayment estimation</p></div>
+    <div class="stat-card"><div class="stat-top"><span class="stat-icon">◷</span><span class="pill">MongoDB</span></div><h2 id="historyCount">—</h2><p>Saved loan simulations</p></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Platform Overview</h3><p class="card-sub">Core capabilities of the CrediSense system.</p>
+      <div class="feature-list">
+        <div class="feature-row"><span>Machine Learning Prediction</span><strong>Available</strong></div>
+        <div class="feature-row"><span>SHAP Explainability</span><strong>Available</strong></div>
+        <div class="feature-row"><span>Loan Repayment Simulation</span><strong>Available</strong></div>
+        <div class="feature-row"><span>Persistent Simulation History</span><strong>MongoDB Atlas</strong></div>
+        <div class="feature-row"><span>Portfolio Analytics</span><strong>Available</strong></div>
+        <div class="feature-row"><span>Affordability Screening</span><strong>Available</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Model Performance</h3><p class="card-sub">Selected Gradient Boosting model on the held-out test dataset.</p>
+      <div class="metric-row"><span>Accuracy</span><b>93.37%</b></div>
+      <div class="metric-row"><span>Precision</span><b>96.25%</b></div>
+      <div class="metric-row"><span>Recall</span><b>72.50%</b></div>
+      <div class="metric-row"><span>F1 Score</span><b>82.70%</b></div>
+      <div class="metric-row"><span>ROC-AUC</span><b>92.89%</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>How CrediSense Works</h3><p class="card-sub">A simplified view of the system workflow.</p>
+    <div class="workflow">
+      <div class="workflow-item"><div class="step-num">01</div><b>Applicant Data</b><p>Enter applicant and loan-related information.</p></div>
+      <div class="workflow-item"><div class="step-num">02</div><b>ML Assessment</b><p>The trained model estimates credit risk.</p></div>
+      <div class="workflow-item"><div class="step-num">03</div><b>AI Explanation</b><p>SHAP helps interpret model contributions.</p></div>
+      <div class="workflow-item"><div class="step-num">04</div><b>Financial Analysis</b><p>Explore portfolio and repayment estimates.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CREDIT ASSESSMENT -->
+<section class="page" id="page-assessment">
+  <div class="page-heading"><div><div class="eyebrow">MACHINE LEARNING MODULE</div><h1>Credit Risk Assessment</h1><p>Enter applicant details to generate a model-based risk estimate.</p></div></div>
+  <div class="card">
+    <h3>Applicant Information</h3><p class="card-sub">Complete the fields below. Use fictional information for demonstrations.</p>
+    <form id="predictionForm">
+      <div class="form-grid">
+        <div class="field"><label>Applicant Age</label><input name="person_age" type="number" min="18" max="100" value="25" required></div>
+        <div class="field"><label>Annual Income</label><input name="person_income" type="number" min="1" value="50000" required></div>
+        <div class="field"><label>Home Ownership</label><select name="person_home_ownership"><option>RENT</option><option>MORTGAGE</option><option>OWN</option><option>OTHER</option></select></div>
+        <div class="field"><label>Employment Length (Years)</label><input name="person_emp_length" type="number" min="0" max="60" step=".1" value="3" required></div>
+        <div class="field"><label>Loan Intent</label><select name="loan_intent"><option>PERSONAL</option><option>EDUCATION</option><option>MEDICAL</option><option>VENTURE</option><option>HOMEIMPROVEMENT</option><option>DEBTCONSOLIDATION</option></select></div>
+        <div class="field"><label>Loan Grade</label><select name="loan_grade"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select></div>
+        <div class="field"><label>Loan Amount</label><input name="loan_amnt" type="number" min="1" value="10000" required></div>
+        <div class="field"><label>Loan Interest Rate (%)</label><input name="loan_int_rate" type="number" min="0" step=".01" value="10.5" required></div>
+        <div class="field"><label>Loan Percent of Income</label><input name="loan_percent_income" type="number" min="0" step=".01" value="0.20" required></div>
+        <div class="field"><label>Previous Default on File</label><select name="cb_person_default_on_file"><option>N</option><option>Y</option></select></div>
+        <div class="field"><label>Credit History Length (Years)</label><input name="cb_person_cred_hist_length" type="number" min="0" step=".1" value="3" required></div>
+      </div>
+      <div class="notice">This model output is an educational risk estimate, not a lending decision or a guarantee of repayment.</div>
+      <div class="form-actions"><button class="btn" type="submit" id="predictBtn">Run Credit Assessment →</button><button class="btn outline" type="reset">Reset Form</button></div>
+    </form>
+  </div>
+  <div class="card result-box" id="predictionResult">
+    <div class="result-header"><div><div class="eyebrow">ASSESSMENT OUTPUT</div><h3>Prediction Result</h3></div><span class="pill" id="predictionRisk">Result</span></div>
+    <div class="result-grid">
+      <div class="result-tile"><span>Predicted Class</span><strong id="predictionClass">—</strong></div>
+      <div class="result-tile"><span>Default Probability</span><strong id="predictionProbability">—</strong></div>
+      <div class="result-tile"><span>Risk Category</span><strong id="predictionCategory">—</strong></div>
+    </div>
+    <p class="result-text" id="predictionMessage"></p>
+  </div>
+</section>
+
+<!-- EXPLAINABLE AI -->
+<section class="page" id="page-explain">
+  <div class="page-heading"><div><div class="eyebrow">TRANSPARENCY & INTERPRETABILITY</div><h1>Explainable AI</h1><p>Understand which applicant features influenced the model output.</p></div></div>
+  <div class="card">
+    <h3>Generate SHAP Explanation</h3><p class="card-sub">Enter the same applicant information used in the credit assessment.</p>
+    <div class="notice">Run a credit assessment first. The explanation endpoint uses the latest applicant feature values.</div>
+    <div class="form-actions"><button class="btn" id="explainBtn">Generate AI Explanation →</button><button class="btn outline" data-go="assessment">Open Assessment Form</button></div>
+  </div>
+  <div class="card result-box" id="explainResult">
+    <h3>Feature Contributions</h3><p class="card-sub">SHAP impact values returned by the model explanation endpoint.</p>
+    <div id="shapRows" class="feature-list"></div>
+    <p class="notice">SHAP impact values explain model output contributions. They should not automatically be interpreted as percentage-point changes in default probability.</p>
+  </div>
+</section>
+
+<!-- LOAN SIMULATOR -->
+<section class="page" id="page-simulator">
+  <div class="page-heading"><div><div class="eyebrow">FINANCIAL PLANNING TOOL</div><h1>Loan Repayment Simulator</h1><p>Estimate monthly instalments, total interest and repayment schedule.</p></div></div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Simulation Details</h3><p class="card-sub">Enter loan assumptions to calculate an estimated repayment plan.</p>
+      <form id="simulatorForm">
+        <div class="form-grid">
+          <div class="field full"><label>Loan Amount</label><input id="simAmount" type="number" min="1" step=".01" value="10000" required></div>
+          <div class="field full"><label>Annual Interest Rate (%)</label><input id="simRate" type="number" min="0" step=".01" value="10.5" required></div>
+          <div class="field full"><label>Loan Term (Months)</label><input id="simMonths" type="number" min="1" max="360" value="12" required></div>
+        </div>
+        <div class="notice">Educational estimate only. Actual lender fees, taxes, variable rates and other charges are not included.</div>
+        <div class="form-actions"><button class="btn teal" type="submit" id="simulateBtn">Calculate Repayment →</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>What This Calculator Shows</h3><p class="card-sub">Your simulation provides a breakdown of the estimated loan repayment.</p>
+      <div class="feature-list">
+        <div class="feature-row"><span>Monthly EMI</span><strong>Monthly payment</strong></div>
+        <div class="feature-row"><span>Total Interest</span><strong>Estimated borrowing cost</strong></div>
+        <div class="feature-row"><span>Total Repayment</span><strong>Principal + interest</strong></div>
+        <div class="feature-row"><span>Amortization</span><strong>Month-by-month schedule</strong></div>
+      </div>
+      <div class="notice">Enter 10.5 for an annual interest rate of 10.5%.</div>
+    </div>
+  </div>
+  <div class="card result-box" id="simulationResult">
+    <div class="result-header"><div><div class="eyebrow">CALCULATION COMPLETE</div><h3>Repayment Summary</h3></div><span class="pill">Simulation Saved</span></div>
+    <p class="card-sub" id="simulationIdLabel"></p>
+    <div class="result-grid">
+      <div class="result-tile"><span>Monthly EMI</span><strong id="simEMI">—</strong></div>
+      <div class="result-tile"><span>Total Interest</span><strong id="simInterest">—</strong></div>
+      <div class="result-tile"><span>Total Repayment</span><strong id="simTotal">—</strong></div>
+    </div>
+    <div class="grid-2">
+      <div class="result-tile"><span>Loan Amount</span><strong id="simPrincipal">—</strong></div>
+      <div class="result-tile"><span>Loan Duration</span><strong id="simDuration">—</strong></div>
+    </div>
+    <div style="margin-top:22px">
+      <h3>Amortization Schedule</h3><p class="card-sub">Estimated payment allocation for each month.</p>
+      <div class="table-wrap"><table><thead><tr><th>Month</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Remaining Balance</th></tr></thead><tbody id="scheduleBody"></tbody></table></div>
+    </div>
+    <div class="form-actions"><button class="btn secondary" id="goHistory">View Simulation History</button><button class="btn outline" id="printSummary">Print Summary</button></div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section class="page" id="page-history">
+  <div class="page-heading">
+    <div><div class="eyebrow">SAVED RECORDS</div><h1>Simulation History</h1><p>Review loan simulations saved in your MongoDB database.</p></div>
+    <button class="btn secondary" id="refreshHistory">↻ Refresh History</button>
+  </div>
+  <div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="stat-card"><span class="stat-icon">◷</span><h2 id="historyTotal">—</h2><p>Total saved simulations</p></div>
+    <div class="stat-card"><span class="stat-icon">▤</span><h2 id="historyAverage">—</h2><p>Average simulated loan amount</p></div>
+  </div>
+  <div class="card">
+    <h3>Saved Simulations</h3><p class="card-sub">Select View to retrieve the complete saved simulation by its ID.</p>
+    <div class="table-wrap"><table><thead><tr><th>Simulation ID</th><th>Loan Amount</th><th>Annual Rate</th><th>Term</th><th>Monthly EMI</th><th>Action</th></tr></thead><tbody id="historyBody"><tr><td colspan="6" class="empty">Loading simulation history...</td></tr></tbody></table></div>
+  </div>
+  <div class="card result-box" id="historyDetail">
+    <div class="result-header"><h3>Saved Simulation Details</h3><span class="pill">Retrieved from Database</span></div>
+    <p class="card-sub" id="historyDetailId"></p>
+    <div class="result-grid">
+      <div class="result-tile"><span>Monthly EMI</span><strong id="detailEMI">—</strong></div>
+      <div class="result-tile"><span>Total Interest</span><strong id="detailInterest">—</strong></div>
+      <div class="result-tile"><span>Total Repayment</span><strong id="detailTotal">—</strong></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Month</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Remaining Balance</th></tr></thead><tbody id="detailSchedule"></tbody></table></div>
+  </div>
+</section>
+
+<!-- PORTFOLIO MANAGEMENT -->
+<section class="page" id="page-portfolio">
+  <div class="page-heading">
+    <div><div class="eyebrow">PORTFOLIO ANALYTICS</div><h1>Portfolio Management</h1><p>Monitor application counts, requested amounts and portfolio status distribution.</p></div>
+    <button class="btn secondary" id="refreshPortfolio">↻ Refresh Portfolio</button>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card"><span class="stat-icon">▦</span><h2 id="portfolioApplications">—</h2><p>Total Applications</p></div>
+    <div class="stat-card"><span class="stat-icon">◈</span><h2 id="portfolioRequested">—</h2><p>Total Requested Amount</p></div>
+    <div class="stat-card"><span class="stat-icon">✓</span><h2 id="portfolioApproved">—</h2><p>Total Approved Amount</p></div>
+    <div class="stat-card"><span class="stat-icon">◷</span><h2 id="portfolioOutstanding">—</h2><p>Outstanding Balance</p></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Application Status Overview</h3>
+      <p class="card-sub">Distribution of applications across recorded portfolio statuses.</p>
+      <div id="portfolioStatusList" class="feature-list"><div class="empty">Portfolio data will appear here.</div></div>
+    </div>
+    <div class="card">
+      <h3>Portfolio Status Distribution</h3>
+      <p class="card-sub">Visual breakdown of application status counts.</p>
+      <canvas id="portfolioChart" height="230"></canvas>
+      <div id="portfolioChartFallback" class="empty" style="display:none">Chart library unavailable.</div>
+    </div>
+  </div>
+  <div class="notice">Portfolio figures are retrieved from the CrediSense backend. They reflect stored demonstration records and should not be treated as a real financial institution's live portfolio.</div>
+</section>
+
+<!-- AFFORDABILITY -->
+<section class="page" id="page-affordability">
+  <div class="page-heading">
+    <div><div class="eyebrow">FINANCIAL SCREENING</div><h1>Affordability Analysis</h1><p>Estimate disposable income and debt burden after a proposed loan instalment.</p></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Monthly Financial Information</h3>
+      <p class="card-sub">Enter monthly amounts using the same currency unit for every field.</p>
+      <form id="affordabilityForm">
+        <div class="form-grid">
+          <div class="field full"><label>Monthly Income</label><input id="affIncome" type="number" min="1" step=".01" value="60000" required></div>
+          <div class="field full"><label>Existing Monthly Debt Payments</label><input id="affDebt" type="number" min="0" step=".01" value="5000" required></div>
+          <div class="field full"><label>Monthly Living Expenses</label><input id="affExpenses" type="number" min="0" step=".01" value="25000" required></div>
+          <div class="field full"><label>Proposed Monthly Loan Instalment</label><input id="affInstallment" type="number" min="0" step=".01" value="10000" required></div>
+        </div>
+        <div class="notice">Use fictional demonstration information. This tool is an illustrative screening calculation, not a loan approval decision.</div>
+        <div class="form-actions"><button class="btn teal" type="submit" id="affordabilityBtn">Calculate Affordability →</button><button class="btn outline" type="reset">Reset</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>What Is Affordability Analysis?</h3>
+      <p class="card-sub">This module estimates how a proposed monthly instalment affects disposable income.</p>
+      <div class="feature-list">
+        <div class="feature-row"><span>Disposable Income</span><strong>Income after expenses and debt</strong></div>
+        <div class="feature-row"><span>Debt-to-Income Ratio</span><strong>Debt burden percentage</strong></div>
+        <div class="feature-row"><span>Remaining Income</span><strong>Income left after obligations</strong></div>
+        <div class="feature-row"><span>Assessment</span><strong>Backend screening result</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="card result-box" id="affordabilityResult">
+    <div class="result-header"><div><div class="eyebrow">SCREENING RESULTS</div><h3>Affordability Summary</h3></div><span class="pill" id="affordabilityBadge">Result</span></div>
+    <div class="result-grid">
+      <div class="result-tile"><span>Disposable Income Before Loan</span><strong id="affBefore">—</strong></div>
+      <div class="result-tile"><span>Disposable Income After Loan</span><strong id="affAfter">—</strong></div>
+      <div class="result-tile"><span>Debt-to-Income Ratio</span><strong id="affDTI">—</strong></div>
+    </div>
+    <div class="grid-2">
+      <div class="result-tile"><span>Remaining Income</span><strong id="affRemaining">—</strong></div>
+      <div class="result-tile"><span>Total Monthly Debt After Loan</span><strong id="affTotalDebt">—</strong></div>
+    </div>
+    <p class="result-text" id="affNotice" style="margin-top:16px"></p>
+    <div class="notice">This result is an illustrative financial screening calculation. It is not professional financial advice, a credit approval or a substitute for verified information and human review.</div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section class="page" id="page-insights">
+  <div class="page-heading"><div><div class="eyebrow">MODEL EVALUATION</div><h1>Model Insights</h1><p>Comparison of machine learning models evaluated on the test dataset.</p></div></div>
+  <div class="card">
+    <h3>Model Performance Comparison</h3><p class="card-sub">Reported test-set evaluation metrics.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>ROC-AUC</th></tr></thead>
+        <tbody>
+          <tr><td>Logistic Regression</td><td>79.01%</td><td>51.33%</td><td>77.72%</td><td>61.82%</td><td>86.31%</td></tr>
+          <tr><td>Random Forest</td><td>93.04%</td><td>92.30%</td><td>74.40%</td><td>82.39%</td><td>93.22%</td></tr>
+          <tr><td><b>Gradient Boosting</b></td><td><b>93.37%</b></td><td><b>96.25%</b></td><td>72.50%</td><td><b>82.70%</b></td><td>92.89%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notice">Gradient Boosting was selected based on its accuracy, precision and F1 score. Random Forest achieved the highest ROC-AUC in this evaluation. Model selection depends on intended use and error trade-offs.</div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>Accuracy Comparison</h3><canvas id="accuracyChart" height="190"></canvas></div>
+    <div class="card"><h3>ROC-AUC Comparison</h3><canvas id="aucChart" height="190"></canvas></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="page" id="page-about">
+  <div class="page-heading"><div><div class="eyebrow">PROJECT DOCUMENTATION</div><h1>About CrediSense</h1><p>An academic machine learning and financial analytics project.</p></div></div>
+  <div class="card">
+    <div class="eyebrow">PROJECT INTRODUCTION</div><h3>Intelligent Credit Risk Assessment System</h3>
+    <p class="result-text">CrediSense is a machine-learning-based credit risk analytics platform designed to estimate the likelihood of loan default using applicant and loan characteristics. It combines predictive modelling, explainable AI, portfolio analytics, affordability screening and an educational loan repayment simulator.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>Technology Stack</h3><div class="feature-list">
+      <div class="feature-row"><span>Programming Language</span><strong>Python</strong></div>
+      <div class="feature-row"><span>Backend Framework</span><strong>FastAPI</strong></div>
+      <div class="feature-row"><span>Machine Learning</span><strong>Scikit-learn</strong></div>
+      <div class="feature-row"><span>Explainable AI</span><strong>SHAP</strong></div>
+      <div class="feature-row"><span>Database</span><strong>MongoDB Atlas</strong></div>
+      <div class="feature-row"><span>Frontend</span><strong>HTML, CSS, JavaScript</strong></div>
+    </div></div>
+    <div class="card"><h3>Project Methodology</h3><div class="feature-list">
+      <div class="feature-row"><span>Data Preparation</span><strong>Cleaning & preprocessing</strong></div>
+      <div class="feature-row"><span>Model Training</span><strong>Comparative evaluation</strong></div>
+      <div class="feature-row"><span>Model Selection</span><strong>Gradient Boosting</strong></div>
+      <div class="feature-row"><span>Interpretability</span><strong>SHAP explanations</strong></div>
+      <div class="feature-row"><span>API Layer</span><strong>FastAPI</strong></div>
+      <div class="feature-row"><span>Data Persistence</span><strong>MongoDB Atlas</strong></div>
+    </div></div>
+  </div>
+  <div class="card"><h3>Important Responsible-Use Note</h3><p class="result-text">CrediSense is an academic demonstration project. Its predictions are not professional financial advice, a credit approval decision or a substitute for human review. Real-world lending systems require appropriate validation, security, privacy safeguards, fairness testing and regulatory compliance.</p></div>
+</section>
+
+<div class="footer">CrediSense • Intelligent Credit Risk Analytics • Academic Demonstration Project</div>
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API=window.location.origin;
+let lastApplicant=null;
+let accuracyChart=null,aucChart=null,portfolioChart=null;
+
+const titles={
+dashboard:"Dashboard Overview",
+assessment:"Credit Risk Assessment",
+explain:"Explainable AI",
+simulator:"Loan Repayment Simulator",
+history:"Simulation History",
+portfolio:"Portfolio Management",
+affordability:"Affordability Analysis",
+insights:"Model Insights",
+about:"About CrediSense"
+};
+
+function toast(message){
+const el=document.getElementById("toast");
+el.textContent=message;el.style.display="block";
+clearTimeout(window.toastTimer);
+window.toastTimer=setTimeout(()=>el.style.display="none",3500);
+}
+function money(value){
+const n=Number(value);
+if(!Number.isFinite(n))return "—";
+return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(n);
+}
+function number(value,digits=2){
+const n=Number(value);
+return Number.isFinite(n)?n.toFixed(digits):"—";
+}
+function escapeHTML(value){
+return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function readResponse(response){
+const data=await response.json();
+if(!response.ok)throw new Error(data.detail||data.message||"Request failed");
+return data;
+}
+
+function showPage(page){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+const section=document.getElementById("page-"+page);
+if(section)section.classList.add("active");
+document.getElementById("topTitle").textContent=titles[page]||"CrediSense";
+document.getElementById("sidebar").classList.remove("open");
+if(page==="history")loadHistory();
+if(page==="portfolio")loadPortfolio();
+if(page==="insights")renderCharts();
+}
+document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.go)));
+document.getElementById("mobileMenu").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
+document.getElementById("goHistory").addEventListener("click",()=>showPage("history"));
+document.getElementById("printSummary").addEventListener("click",()=>window.print());
+
+async function checkAPI(){
+try{
+const r=await fetch(API+"/");
+if(!r.ok)throw new Error("API unavailable");
+document.getElementById("apiDot").classList.add("online");
+document.getElementById("apiStatus").textContent="API Connected";
+}catch(e){
+document.getElementById("apiDot").classList.remove("online");
+document.getElementById("apiStatus").textContent="API Offline";
+}
+}
+checkAPI();
+setInterval(checkAPI,20000);
+
+// CREDIT PREDICTION
+document.getElementById("predictionForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const form=e.currentTarget;
+const data=Object.fromEntries(new FormData(form).entries());
+["person_age","person_income","person_emp_length","loan_amnt","loan_int_rate","loan_percent_income","cb_person_cred_hist_length"].forEach(k=>data[k]=Number(data[k]));
+lastApplicant=data;
+const btn=document.getElementById("predictBtn");
+btn.disabled=true;btn.textContent="Assessing...";
+try{
+const response=await fetch(API+"/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+const result=await readResponse(response);
+const predicted=result.prediction??result.predicted_class??result.predictedClass;
+const probability=result.default_probability??result.probability??result.defaultProbability;
+const risk=result.risk_category??result.riskCategory??"Not specified";
+document.getElementById("predictionClass").textContent=predicted??"—";
+document.getElementById("predictionProbability").textContent=probability==null?"—":(Number(probability)<=1?number(Number(probability)*100)+"%":number(probability)+"%");
+document.getElementById("predictionCategory").textContent=String(risk);
+document.getElementById("predictionRisk").textContent=String(risk);
+document.getElementById("predictionMessage").textContent="Prediction received successfully from the CrediSense machine learning API. This is a model estimate and should be reviewed by a qualified human decision-maker.";
+document.getElementById("predictionResult").style.display="block";
+toast("Credit assessment completed.");
+}catch(err){toast("Prediction error: "+err.message);}
+finally{btn.disabled=false;btn.textContent="Run Credit Assessment →";}
+});
+
+// SHAP EXPLANATION
+document.getElementById("explainBtn").addEventListener("click",async()=>{
+if(!lastApplicant){toast("Please run a Credit Assessment first.");showPage("assessment");return;}
+const btn=document.getElementById("explainBtn");
+btn.disabled=true;btn.textContent="Generating explanation...";
+try{
+const response=await fetch(API+"/explain",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(lastApplicant)});
+const result=await readResponse(response);
+const items=result.explanation||result.shap_values||result.features||[];
+const container=document.getElementById("shapRows");
+container.innerHTML="";
+if(!Array.isArray(items)||!items.length){
+container.innerHTML='<div class="empty">No feature contributions were returned by the API.</div>';
+}else{
+items.forEach(item=>{
+const row=document.createElement("div");row.className="feature-row";
+const left=document.createElement("span");left.textContent=item.feature??item.name??"Feature";
+const right=document.createElement("strong");right.textContent=number(item.impact??item.value??0,5);
+row.append(left,right);container.appendChild(row);
+});
+}
+document.getElementById("explainResult").style.display="block";
+toast("SHAP explanation received.");
+}catch(err){toast("Explanation error: "+err.message);}
+finally{btn.disabled=false;btn.textContent="Generate AI Explanation →";}
+});
+
+// LOAN SIMULATOR
+document.getElementById("simulatorForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const amount=Number(document.getElementById("simAmount").value);
+const rate=Number(document.getElementById("simRate").value);
+const months=Number(document.getElementById("simMonths").value);
+if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(rate)||rate<0||months<1||months>360||!Number.isInteger(months)){
+toast("Please enter valid loan details. Term must be 1–360 whole months.");return;
+}
+const btn=document.getElementById("simulateBtn");
+btn.disabled=true;btn.textContent="Calculating...";
+try{
+const response=await fetch(API+"/loan-simulator",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({loan_amount:amount,annual_interest_rate:rate,loan_term_months:months})});
+const result=await readResponse(response);
+renderSimulation(result);
+document.getElementById("simulationResult").style.display="block";
+toast("Simulation calculated and saved.");
+}catch(err){toast("Simulator error: "+err.message);}
+finally{btn.disabled=false;btn.textContent="Calculate Repayment →";}
+});
+
+function renderSchedule(schedule,targetId){
+const body=document.getElementById(targetId);body.innerHTML="";
+if(!Array.isArray(schedule)||!schedule.length){
+body.innerHTML='<tr><td colspan="5" class="empty">No amortization schedule available.</td></tr>';return;
+}
+schedule.forEach(item=>{
+const tr=document.createElement("tr");
+[item.month,money(item.monthly_payment),money(item.principal_payment),money(item.interest_payment),money(item.remaining_balance)].forEach(value=>{
+const td=document.createElement("td");td.textContent=value??"—";tr.appendChild(td);
+});
+body.appendChild(tr);
+});
+}
+function renderSimulation(data){
+document.getElementById("simulationIdLabel").textContent="Simulation ID: "+(data.simulation_id||"Not returned");
+document.getElementById("simEMI").textContent=money(data.monthly_emi);
+document.getElementById("simInterest").textContent=money(data.total_interest);
+document.getElementById("simTotal").textContent=money(data.total_repayment);
+document.getElementById("simPrincipal").textContent=money(data.loan_amount);
+document.getElementById("simDuration").textContent=(data.loan_term_months??"—")+" months";
+renderSchedule(data.amortization_schedule,"scheduleBody");
+}
+
+// SIMULATION HISTORY
+document.getElementById("refreshHistory").addEventListener("click",loadHistory);
+async function loadHistory(){
+const body=document.getElementById("historyBody");
+body.innerHTML='<tr><td colspan="6" class="empty">Loading saved simulations...</td></tr>';
+try{
+const response=await fetch(API+"/loan-simulations");
+const data=await readResponse(response);
+const records=data.simulations||[];
+document.getElementById("historyTotal").textContent=data.total_simulations??records.length;
+document.getElementById("historyCount").textContent=data.total_simulations??records.length;
+const avg=records.length?records.reduce((sum,item)=>sum+Number(item.loan_amount||0),0)/records.length:0;
+document.getElementById("historyAverage").textContent=records.length?money(avg):"—";
+body.innerHTML="";
+if(!records.length){
+body.innerHTML='<tr><td colspan="6" class="empty">No saved simulations yet. Run your first loan simulation.</td></tr>';return;
+}
+records.forEach(item=>{
+const tr=document.createElement("tr");
+[item.simulation_id||"—",money(item.loan_amount),number(item.annual_interest_rate)+"%",(item.loan_term_months??"—")+" months",money(item.monthly_emi)].forEach(value=>{
+const td=document.createElement("td");td.textContent=value;tr.appendChild(td);
+});
+const action=document.createElement("td");const button=document.createElement("button");
+button.className="btn small secondary";button.textContent="View";
+button.addEventListener("click",()=>loadSimulationDetail(item.simulation_id));
+action.appendChild(button);tr.appendChild(action);body.appendChild(tr);
+});
+}catch(err){
+body.innerHTML='<tr><td colspan="6" class="empty">Could not load history: '+escapeHTML(err.message)+'</td></tr>';
+toast("History error: "+err.message);
+}
+}
+async function loadSimulationDetail(id){
+if(!id)return;
+try{
+const response=await fetch(API+"/loan-simulations/"+encodeURIComponent(id));
+const data=await readResponse(response);
+document.getElementById("historyDetailId").textContent="Simulation ID: "+data.simulation_id;
+document.getElementById("detailEMI").textContent=money(data.monthly_emi);
+document.getElementById("detailInterest").textContent=money(data.total_interest);
+document.getElementById("detailTotal").textContent=money(data.total_repayment);
+renderSchedule(data.amortization_schedule,"detailSchedule");
+document.getElementById("historyDetail").style.display="block";
+document.getElementById("historyDetail").scrollIntoView({behavior:"smooth",block:"start"});
+toast("Saved simulation details retrieved.");
+}catch(err){toast("Detail error: "+err.message);}
+}
+
+// PORTFOLIO MANAGEMENT
+document.getElementById("refreshPortfolio").addEventListener("click",loadPortfolio);
+async function loadPortfolio(){
+const btn=document.getElementById("refreshPortfolio");
+btn.disabled=true;btn.textContent="Loading...";
+try{
+const response=await fetch(API+"/portfolio/stats");
+const data=await readResponse(response);
+document.getElementById("portfolioApplications").textContent=data.total_applications??0;
+document.getElementById("portfolioRequested").textContent=money(data.total_requested_amount);
+document.getElementById("portfolioApproved").textContent=money(data.total_approved_amount);
+document.getElementById("portfolioOutstanding").textContent=money(data.total_outstanding_balance);
+
+const statuses=data.status_counts||{};
+const statusList=document.getElementById("portfolioStatusList");
+statusList.innerHTML="";
+const preferred=["Pending","Under Review","Approved","Rejected","Active","Fully Repaid","Overdue","Defaulted"];
+preferred.forEach(status=>{
+const count=Number(statuses[status]??0);
+const row=document.createElement("div");row.className="status-row";
+const name=document.createElement("span");name.textContent=status;
+const value=document.createElement("span");value.className="status-count";value.textContent=count;
+row.append(name,value);statusList.appendChild(row);
+});
+renderPortfolioChart(statuses);
+toast("Portfolio statistics updated.");
+}catch(err){
+document.getElementById("portfolioStatusList").innerHTML='<div class="empty">Could not load portfolio data: '+escapeHTML(err.message)+'</div>';
+toast("Portfolio error: "+err.message);
+}finally{btn.disabled=false;btn.textContent="↻ Refresh Portfolio";}
+}
+function renderPortfolioChart(statuses){
+if(typeof Chart==="undefined"){
+document.getElementById("portfolioChart").style.display="none";
+document.getElementById("portfolioChartFallback").style.display="block";return;
+}
+const labels=Object.keys(statuses);
+const values=labels.map(key=>Number(statuses[key]||0));
+const canvas=document.getElementById("portfolioChart");
+canvas.style.display="block";
+document.getElementById("portfolioChartFallback").style.display="none";
+if(portfolioChart)portfolioChart.destroy();
+portfolioChart=new Chart(canvas,{
+type:"doughnut",
+data:{labels,datasets:[{data:values,backgroundColor:["#3978ee","#16a995","#16865e","#d64b5c","#d88a25","#8290a5","#e58c55","#8a6ee8"],borderWidth:2,borderColor:"#ffffff"}]},
+options:{responsive:true,plugins:{legend:{position:"bottom"}}}
+});
+}
+
+// AFFORDABILITY ANALYSIS
+document.getElementById("affordabilityForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const payload={
+monthly_income:Number(document.getElementById("affIncome").value),
+existing_monthly_debt:Number(document.getElementById("affDebt").value),
+monthly_living_expenses:Number(document.getElementById("affExpenses").value),
+proposed_monthly_installment:Number(document.getElementById("affInstallment").value)
+};
+if(!Number.isFinite(payload.monthly_income)||payload.monthly_income<=0||
+!Number.isFinite(payload.existing_monthly_debt)||payload.existing_monthly_debt<0||
+!Number.isFinite(payload.monthly_living_expenses)||payload.monthly_living_expenses<0||
+!Number.isFinite(payload.proposed_monthly_installment)||payload.proposed_monthly_installment<0){
+toast("Please enter valid financial amounts.");return;
+}
+const btn=document.getElementById("affordabilityBtn");
+btn.disabled=true;btn.textContent="Calculating...";
+try{
+const response=await fetch(API+"/affordability",{
+method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+});
+const data=await readResponse(response);
+document.getElementById("affBefore").textContent=money(data.disposable_income_before_loan);
+document.getElementById("affAfter").textContent=money(data.disposable_income_after_loan);
+document.getElementById("affDTI").textContent=number(data.debt_to_income_ratio_percent)+"%";
+document.getElementById("affRemaining").textContent=number(data.remaining_income_percent)+"%";
+document.getElementById("affTotalDebt").textContent=money(data.total_monthly_debt_after_loan);
+const assessment=data.affordability_assessment??"Assessment unavailable";
+const badge=document.getElementById("affordabilityBadge");
+badge.textContent=assessment;
+badge.className="pill";
+if(/not affordable|high risk|unaffordable/i.test(assessment))badge.classList.add("danger");
+else if(/moderate|caution|review/i.test(assessment))badge.classList.add("warn");
+document.getElementById("affNotice").textContent=data.notice||"Illustrative affordability calculation completed.";
+document.getElementById("affordabilityResult").style.display="block";
+toast("Affordability analysis completed.");
+}catch(err){toast("Affordability error: "+err.message);}
+finally{btn.disabled=false;btn.textContent="Calculate Affordability →";}
+});
+
+// MODEL CHARTS
+function renderCharts(){
+if(typeof Chart==="undefined")return;
+const labels=["Logistic Regression","Random Forest","Gradient Boosting"];
+const accuracy=[79.01,93.04,93.37],auc=[86.31,93.22,92.89];
+if(accuracyChart)accuracyChart.destroy();
+if(aucChart)aucChart.destroy();
+accuracyChart=new Chart(document.getElementById("accuracyChart"),{
+type:"bar",
+data:{labels,datasets:[{label:"Accuracy (%)",data:accuracy,backgroundColor:["#9cb9ef","#6b9be9","#16a995"],borderRadius:7}]},
+options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}
+});
+aucChart=new Chart(document.getElementById("aucChart"),{
+type:"bar",
+data:{labels,datasets:[{label:"ROC-AUC (%)",data:auc,backgroundColor:["#9cb9ef","#6b9be9","#16a995"],borderRadius:7}]},
+options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}
+});
+}
+
+// Initial data loading
+loadHistory();
+</script>
+</body>
+</html>
